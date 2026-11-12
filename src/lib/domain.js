@@ -1,3 +1,5 @@
+// Logique métier partagée côté frontend (les mêmes règles sont aussi
+// appliquées côté Supabase par les triggers Postgres).
 export const DURATIONS = {
   hour: { label: 'Quelques heures', singular: 'heure', plural: 'heures', short: 'h', hours: 1, max: 12, time: '14:00', description: 'Une pause, un rendez-vous ou un peu de temps pour vous.' },
   half_day: { label: 'Une demi-journée', singular: 'demi-journée', plural: 'demi-journées', short: 'demi-j.', hours: 6, max: 4, time: '08:00', description: 'Six heures pour travailler, se retrouver ou se reposer.' },
@@ -46,22 +48,6 @@ export function calculatePrice(price, quantity) {
   return { rentalPrice, platformFee, total: rentalPrice + platformFee, currency: 'XOF', feeRate: PLATFORM_FEE_RATE };
 }
 export function overlaps(a, b) { return a.startAt < b.endAt && a.endAt > b.startAt; }
-export function assertAvailable(db, listingId, interval) {
-  if (new Date(interval.startAt).getTime() < Date.now() - 60000) throw new AppError(400, 'Le début du séjour doit être dans le futur. Choisissez une autre date.');
-  const periods = [
-    ...db.prepare("SELECT start_at AS startAt, end_at AS endAt FROM availability WHERE listing_id = ?").all(listingId),
-    ...db.prepare("SELECT start_at AS startAt, end_at AS endAt FROM bookings WHERE listing_id = ? AND status IN ('pending','confirmed') AND end_at > ?").all(listingId, new Date().toISOString()),
-  ];
-  if (periods.some(p => overlaps(interval, p))) throw new AppError(409, 'Ce logement n’est pas disponible sur cette période. Essayez une autre date ou une durée plus courte.');
-}
-export function quoteFor(db, listing, body, checkAvailability = true) {
-  if (listing.status !== 'published') throw new AppError(409, 'Ce logement n’est pas encore ouvert à la réservation.');
-  const offer = db.prepare('SELECT * FROM offers WHERE id = ? AND listing_id = ?').get(body.offerId, listing.id);
-  if (!offer || !offer.active) throw new AppError(400, 'Cette offre n’est plus proposée. Choisissez une autre durée.');
-  const interval = rentalInterval(body.startAt, offer.unit, body.quantity ?? 1);
-  if (checkAvailability) assertAvailable(db, listing.id, interval);
-  return { ...interval, ...calculatePrice(offer.price, interval.quantity), offerId: offer.id, offerLabel: offer.label, unitPrice: offer.price };
-}
 export function assertPublishable(listing, offers) {
   if (!listing.title || listing.title.length < 8 || !listing.description || listing.description.length < 30 || !listing.photos?.length || !listing.rules?.length || !CITIES[listing.city]?.includes(listing.neighborhood) || !offers.some(o => o.active)) {
     throw new AppError(400, 'Pour publier : ajoutez un titre, une description d’au moins 30 caractères, une photo, des règles, un quartier valide et au moins une offre active.');

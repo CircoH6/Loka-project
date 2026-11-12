@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { rentalInterval, calculatePrice, addMonthsClamped, overlaps, normalizeText, assertPublishable } from '../server/domain.js';
+import { rentalInterval, calculatePrice, addMonthsClamped, overlaps, normalizeText, assertPublishable } from '../src/lib/domain.js';
 
 test('prix transparent en FCFA, frais séparés et arrondis',()=>{assert.deepEqual(calculatePrice(25000,2),{rentalPrice:50000,platformFee:2500,total:52500,currency:'XOF',feeRate:.05});assert.equal(calculatePrice(2500,1).platformFee,125);assert.equal(calculatePrice(101,1).total,106);});
 test('durées courtes et longues, avec heure du Bénin',()=>{for(const [unit,qty,hours] of [['hour',3,3],['half_day',2,12],['day',1,12],['night',2,24],['week',2,336]]){const q=rentalInterval('2027-02-01T20:00:00+01:00',unit,qty);assert.equal((Date.parse(q.endAt)-Date.parse(q.startAt))/3600000,hours);assert.equal(q.startAt,'2027-02-01T19:00:00.000Z');}});

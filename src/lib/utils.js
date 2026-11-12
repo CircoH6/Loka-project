@@ -1,4 +1,4 @@
-export { DURATIONS, CITIES, TYPES, AMENITIES, PLATFORM_FEE_RATE, calculatePrice, addMonthsClamped, durationLabel } from '../../server/domain.js';
+export { DURATIONS, CITIES, TYPES, AMENITIES, PLATFORM_FEE_RATE, calculatePrice, addMonthsClamped, durationLabel } from './domain.js';
 export const TZ='Africa/Porto-Novo';
 export const money=value=>`${new Intl.NumberFormat('fr-BJ',{maximumFractionDigits:0}).format(value||0)} FCFA`;
 export const number=value=>new Intl.NumberFormat('fr-BJ').format(value||0);
